@@ -39,13 +39,32 @@ $ java -jar target/*.jar
 Вы можете проверить, запущена ли служба, выполнив простой запрос, используя
 URL-адрес:
 
-include::{snippets}/index/1/curl-request.adoc[]
-
+[source,bash]
+----
+$ curl 'http://localhost:8080/api/v1' -i -X GET \
+    -H 'Accept: application/hal+json'
+----
 Этот запрос должен привести к следующему ответу в
 https://github.com/mikekelly/hal_specification[Язык гипертекстовых приложений (HAL)]
 формате:
 
-include::{snippets}/index/1/http-response.adoc[]
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/hal+json
+Content-Length: 235
+
+{
+  "_links" : {
+    "Сервис музыки" : {
+      "href" : "http://localhost:8080/api/v1/music"
+    },
+    "Сервис аутентификации" : {
+      "href" : "http://localhost:8080/api/v1/auth"
+    }
+  }
+}
+----
 
 Обратите внимание на `_links` в ответе JSON. Они являются ключом к навигации по API.
 
@@ -55,7 +74,23 @@ include::{snippets}/index/1/http-response.adoc[]
 это для регистрации нового пользователя. Как вы видели выше, URI для работы с регистрацией включен как
 ссылка, когда вы выполняете запрос `GET` к корню службы:
 
-include::{snippets}/index/2/http-response.adoc[]
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/hal+json
+Content-Length: 240
+
+{
+  "_links" : {
+    "Регистрация" : {
+      "href" : "http://localhost:8080/api/v1/auth/register"
+    },
+    "Аутентификация" : {
+      "href" : "http://localhost:8080/api/v1/auth/authenticate"
+    }
+  }
+}
+----
 
 [[getting_started_authentication_register]]
 === Регистрация пользователя
@@ -63,12 +98,30 @@ include::{snippets}/index/2/http-response.adoc[]
 Чтобы создать пользователя, вам необходимо выполнить запрос `POST` к этому URI, включая JSON.
 Полезная нагрузка, содержащая имя пользователя и пароль пользователя:
 
-include::{snippets}/register-user/1/curl-request.adoc[]
+[source,bash]
+----
+$ curl 'http://localhost:8080/api/v1/auth/register' -i -X POST \
+    -H 'Content-Type: application/hal+json' \
+    -d '{
+  "password" : "123456789",
+  "username" : "aidar4021"
+}'
+----
 
 Ответ на этот запрос должен иметь код состояния `200 Ok` и содержать токен доступа
 и рефреш токен для вновь созданного пользователя:
 
-include::{snippets}/register-user/1/http-response.adoc[]
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 324
+
+{
+  "access_token" : "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhaWRhcjQwMjEiLCJpYXQiOjE2ODE2NTk5NzUsImV4cCI6MTY4MTY2MTE3NX0.8IoIHPg94A3Nu_NlWBSxmeBu3eDPZQLi4UfrtQHQWPE",
+  "refresh_token" : "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhaWRhcjQwMjEiLCJpYXQiOjE2ODE2NTk5NzUsImV4cCI6MTY4MjI2NDc3NX0.yCD0wgtakvF5VWhnsJlM6qXkGEPduSCIQ2L67HJ0P3M"
+}
+----
 
 [[getting_started_authentication_authenticate]]
 === Аутентификация пользователя
@@ -76,12 +129,30 @@ include::{snippets}/register-user/1/http-response.adoc[]
 Чтобы войти в аккаунт пользователя, вам необходимо выполнить запрос `POST` к этому URI,
 включая JSON. Полезная нагрузка, содержащая имя пользователя и пароль пользователя:
 
-include::{snippets}/application-test/1/curl-request.adoc[]
+[source,bash]
+----
+$ curl 'http://localhost:8080/api/v1/auth/authenticate' -i -X POST \
+    -H 'Content-Type: application/hal+json' \
+    -d '{
+  "password" : "123456789",
+  "username" : "aidar4021"
+}'
+----
 
 Ответ на этот запрос должен иметь код состояния `200 Ok` и содержать токен доступа
 и рефреш токен для вновь созданного пользователя:
 
-include::{snippets}/application-test/1/http-response.adoc[]
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 324
+
+{
+  "access_token" : "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhaWRhcjQwMjEiLCJpYXQiOjE2ODE2NTk5NzYsImV4cCI6MTY4MTY2MTE3Nn0.DgkrFYBnZ3w7TJqxoNVa0avc9_qdo3DR3EklwKQA2DM",
+  "refresh_token" : "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhaWRhcjQwMjEiLCJpYXQiOjE2ODE2NTk5NzYsImV4cCI6MTY4MjI2NDc3Nn0.S_HfSf4OZdT9L-XTRQFKYPNPaWPEM4NSueWZ374gUNw"
+}
+----
 
 [[getting_started_music]]
 == Сервис музыки
@@ -93,7 +164,32 @@ include::{snippets}/application-test/1/http-response.adoc[]
 Возвращаясь к ответу для индекса службы, URI для работы с тегами:
 включить как ссылку:
 
-include::{snippets}/index/3/http-response.adoc[]
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/hal+json
+Content-Length: 532
+
+{
+  "_links" : {
+    "Добавление трека" : {
+      "href" : "http://localhost:8080/api/v1/music/add"
+    },
+    "Получение трека" : {
+      "href" : "http://localhost:8080/api/v1/music/{id}",
+      "templated" : true
+    },
+    "Изменение трека" : {
+      "href" : "http://localhost:8080/api/v1/music/{id}",
+      "templated" : true
+    },
+    "Удаление трека" : {
+      "href" : "http://localhost:8080/api/v1/music/{id}",
+      "templated" : true
+    }
+  }
+}
+----
 
 [[getting_started_music_add]]
 === Добавление трека (POST)
@@ -103,12 +199,28 @@ include::{snippets}/index/3/http-response.adoc[]
 URI mp3 файла, также необходимо настроить заголовок `Authorization`, который
 содержит access_token из предыдущего шага:
 
-include::{snippets}/application-test/2/curl-request.adoc[]
+[source,bash]
+----
+$ curl 'http://localhost:8080/api/v1/music/add' -i -X POST \
+    -H 'Content-Type: application/hal+json' \
+    -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhaWRhcjQwMjEiLCJpYXQiOjE2ODE2NTk5NzYsImV4cCI6MTY4MTY2MTE3Nn0.DgkrFYBnZ3w7TJqxoNVa0avc9_qdo3DR3EklwKQA2DM' \
+    -d '{
+  "image" : "http://example.com/image.jpg",
+  "name" : "Author - Song",
+  "description" : "This song is just an example!",
+  "audio" : "http://example.com/audio.mp3"
+}'
+----
 
 Ответ на этот запрос должен иметь код состояния `201 Created` и содержать
 заголовок `Location`, значением которого является URI вновь созданной песни:
 
-include::{snippets}/application-test/2/http-response.adoc[]
+[source,http,options="nowrap"]
+----
+HTTP/1.1 201 Created
+Location: /api/v1/music/1
+
+----
 
 [[getting_started_music_get]]
 === Получение трека (GET)
@@ -116,20 +228,128 @@ include::{snippets}/application-test/2/http-response.adoc[]
 Для работы с вновь созданной песней вы используете URI в заголовке `Location`.
 Например вы можете получить доступ к деталям песни, выполнив запрос `GET`:
 
-include::{snippets}/application-test/5/curl-request.adoc[]
+[source,bash]
+----
+$ curl 'http://localhost:8080/api/v1/music/1' -i -X GET \
+    -H 'Content-Type: application/hal+json' \
+    -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhaWRhcjQwMjEiLCJpYXQiOjE2ODE2NTk5NzYsImV4cCI6MTY4MTY2MTE3Nn0.DgkrFYBnZ3w7TJqxoNVa0avc9_qdo3DR3EklwKQA2DM'
+----
 
 Этот запрос выдаст ответ с деталями песни в теле:
 
-include::{snippets}/application-test/5/http-response.adoc[]
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 614
+
+{
+  "id" : 1,
+  "name" : "Author - Song",
+  "description" : "This song is just an example!",
+  "image" : "http://example.com/image.jpg",
+  "audio" : "http://example.com/audio.mp3",
+  "author" : {
+    "id" : 1,
+    "username" : "aidar4021",
+    "password" : "$2a$10$B09kNKaGbgNfyQ3vywMEjeqjzlEhEhBvKcf13vI4lsz7uxvJ4bkgi",
+    "biography" : null,
+    "image" : "http://example/image.jpg",
+    "role" : "USER",
+    "enabled" : true,
+    "accountNonLocked" : true,
+    "authorities" : [ {
+      "authority" : "USER"
+    } ],
+    "accountNonExpired" : true,
+    "credentialsNonExpired" : true
+  }
+}
+----
 
 Для получения списка созданных треков вы используете URI '/api/v1/music/all'.
 Например вы можете получить доступ к деталям нескольких песен, выполнив запрос `GET`:
 
-include::{snippets}/application-test/6/curl-request.adoc[]
+[source,bash]
+----
+$ curl 'http://localhost:8080/api/v1/music/all' -i -X GET \
+    -H 'Content-Type: application/hal+json' \
+    -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhaWRhcjQwMjEiLCJpYXQiOjE2ODE2NTk5NzYsImV4cCI6MTY4MTY2MTE3Nn0.DgkrFYBnZ3w7TJqxoNVa0avc9_qdo3DR3EklwKQA2DM'
+----
 
 Этот запрос выдаст ответ с деталями песни в теле:
 
-include::{snippets}/application-test/6/http-response.adoc[]
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 2152
+
+[ {
+  "id" : 1,
+  "name" : "Author - Song",
+  "description" : "This song is just an example!",
+  "image" : "http://example.com/image.jpg",
+  "audio" : "http://example.com/audio.mp3",
+  "author" : {
+    "id" : 1,
+    "username" : "aidar4021",
+    "password" : "$2a$10$B09kNKaGbgNfyQ3vywMEjeqjzlEhEhBvKcf13vI4lsz7uxvJ4bkgi",
+    "biography" : null,
+    "image" : "http://example/image.jpg",
+    "role" : "USER",
+    "enabled" : true,
+    "accountNonLocked" : true,
+    "authorities" : [ {
+      "authority" : "USER"
+    } ],
+    "accountNonExpired" : true,
+    "credentialsNonExpired" : true
+  }
+}, {
+  "id" : 2,
+  "name" : "LILKHALIL - Centaur's Aghanim",
+  "description" : "This song is beautiful!",
+  "image" : "http://example.com/image.jpg",
+  "audio" : "http://example.com/audio.mp3",
+  "author" : {
+    "id" : 1,
+    "username" : "aidar4021",
+    "password" : "$2a$10$B09kNKaGbgNfyQ3vywMEjeqjzlEhEhBvKcf13vI4lsz7uxvJ4bkgi",
+    "biography" : null,
+    "image" : "http://example/image.jpg",
+    "role" : "USER",
+    "enabled" : true,
+    "accountNonLocked" : true,
+    "authorities" : [ {
+      "authority" : "USER"
+    } ],
+    "accountNonExpired" : true,
+    "credentialsNonExpired" : true
+  }
+}, {
+  "id" : 3,
+  "name" : "KIZARU - Break Up",
+  "description" : "В седьмой композиции альбома “Тебя любят там где меня нет”\nКизару повествует своим слушателям историю разрыва отношений\nсо своей, ныне, бывшей девушкой Валерией Липиной\n",
+  "image" : "http://example.com/image.jpg",
+  "audio" : "http://example.com/audio.mp3",
+  "author" : {
+    "id" : 1,
+    "username" : "aidar4021",
+    "password" : "$2a$10$B09kNKaGbgNfyQ3vywMEjeqjzlEhEhBvKcf13vI4lsz7uxvJ4bkgi",
+    "biography" : null,
+    "image" : "http://example/image.jpg",
+    "role" : "USER",
+    "enabled" : true,
+    "accountNonLocked" : true,
+    "authorities" : [ {
+      "authority" : "USER"
+    } ],
+    "accountNonExpired" : true,
+    "credentialsNonExpired" : true
+  }
+} ]
+----
 
 [[getting_started_music_edit]]
 === Изменение трека (PUT)
@@ -137,11 +357,50 @@ include::{snippets}/application-test/6/http-response.adoc[]
 Для изменения содержимого созданной песни вы используете URI в заголовке `Location`.
 Например вы можете изменить детали песни, выполнив запрос `PUT`:
 
-include::{snippets}/application-test/7/curl-request.adoc[]
+[source,bash]
+----
+$ curl 'http://localhost:8080/api/v1/music/1' -i -X PUT \
+    -H 'Content-Type: application/hal+json' \
+    -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhaWRhcjQwMjEiLCJpYXQiOjE2ODE2NTk5NzYsImV4cCI6MTY4MTY2MTE3Nn0.DgkrFYBnZ3w7TJqxoNVa0avc9_qdo3DR3EklwKQA2DM' \
+    -d '{
+  "image" : "http://example.com/imageEdit.jpg",
+  "name" : "Example - This song was edited",
+  "description" : "This song is edited",
+  "audio" : "http://example.com/audioEdit.mp3"
+}'
+----
 
 Этот запрос выдаст ответ с деталями песни в теле:
 
-include::{snippets}/application-test/7/http-response.adoc[]
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 629
+
+{
+  "id" : 1,
+  "name" : "Example - This song was edited",
+  "description" : "This song is edited",
+  "image" : "http://example.com/imageEdit.jpg",
+  "audio" : "http://example.com/audioEdit.mp3",
+  "author" : {
+    "id" : 1,
+    "username" : "aidar4021",
+    "password" : "$2a$10$B09kNKaGbgNfyQ3vywMEjeqjzlEhEhBvKcf13vI4lsz7uxvJ4bkgi",
+    "biography" : null,
+    "image" : "http://example/image.jpg",
+    "role" : "USER",
+    "enabled" : true,
+    "accountNonLocked" : true,
+    "authorities" : [ {
+      "authority" : "USER"
+    } ],
+    "accountNonExpired" : true,
+    "credentialsNonExpired" : true
+  }
+}
+----
 
 [[getting_started_music_delete]]
 === Удаление (DELETE)
@@ -149,8 +408,17 @@ include::{snippets}/application-test/7/http-response.adoc[]
 Для удаления ранее созданной песни вы используете URI в заголовке `Location`.
 Например вы можете удалить трек и базы данных, выполнив запрос `DELETE`:
 
-include::{snippets}/application-test/8/curl-request.adoc[]
+[source,bash]
+----
+$ curl 'http://localhost:8080/api/v1/music/3' -i -X DELETE \
+    -H 'Content-Type: application/hal+json' \
+    -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhaWRhcjQwMjEiLCJpYXQiOjE2ODE2NTk5NzYsImV4cCI6MTY4MTY2MTE3Nn0.DgkrFYBnZ3w7TJqxoNVa0avc9_qdo3DR3EklwKQA2DM'
+----
 
 Ответ на этот запрос должен иметь код состояния `204 No Content`:
 
-include::{snippets}/application-test/8/http-response.adoc[]
+[source,http,options="nowrap"]
+----
+HTTP/1.1 204 No Content
+
+----
